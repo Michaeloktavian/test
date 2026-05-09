@@ -4,28 +4,38 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Kategori extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $table = 'kategori';
 
     protected $fillable = [
         'nama',
         'slug',
-        'icon',
         'deskripsi',
-        'urutan',
-        'is_active',
     ];
 
-    protected $casts = [
-        'is_active' => 'boolean',
-    ];
+    /**
+     * Auto-generate slug dari nama saat creating/updating.
+     */
+    protected static function booted(): void
+    {
+        static::saving(function ($kategori) {
+            if (empty($kategori->slug) || $kategori->isDirty('nama')) {
+                $kategori->slug = Str::slug($kategori->nama);
+            }
+        });
+    }
 
+    /**
+     * Relasi: 1 kategori punya banyak layanan.
+     */
     public function layanan()
     {
-        return $this->hasMany(Layanan::class);
+        return $this->hasMany(Layanan::class, 'kategori_id');
     }
 }

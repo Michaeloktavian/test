@@ -1,9 +1,10 @@
 <?php
 
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use Illuminate\Support\Facades\Route;
-
+use Illuminate\Support\Facades\Auth;  // ← TAMBAH BARIS INI kalau belum ada
 // =========================================
-// HALAMAN PUBLIK (sementara pakai welcome default)
+// HALAMAN PUBLIK (sementara welcome default)
 // =========================================
 Route::get('/', function () {
     return view('welcome');
@@ -20,15 +21,32 @@ Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
 
+// Logout route untuk layout Blade tradisional (admin)
+Route::post('/logout', function () {
+    Auth::guard('web')->logout();
+    request()->session()->invalidate();
+    request()->session()->regenerateToken();
+    return redirect('/');
+})->middleware('auth')->name('logout');
+
+// =========================================
+// ADMIN ROUTES (Tailwind + Livewire)
+// =========================================
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    // Dashboard
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    // ✅ DITAMBAHKAN: Route Kategori (Livewire full-page component)
+    Route::get('/kategori', \App\Livewire\Admin\Kategori\ListKategori::class)->name('kategori.index');
+
+    // Master Data Routes (akan diisi di Step 7.B)
+    // Route::resource('layanan', LayananController::class);
+    // dst...
+});
+
 // =========================================
 // ROUTE TEST UNTUK MIDDLEWARE ROLE
 // =========================================
-Route::middleware(['auth', 'admin'])->group(function () {
-    Route::get('/admin/test', function () {
-        return '✅ Halo Admin! Middleware admin BEKERJA.';
-    })->name('admin.test');
-});
-
 Route::middleware(['auth', 'staff'])->group(function () {
     Route::get('/staff/test', function () {
         return '✅ Halo Staff! Middleware staff BEKERJA.';
